@@ -1,0 +1,4 @@
+__pycache__/
+paper.txt
+*.pdf
+results_timing/
