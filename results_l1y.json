@@ -1,0 +1,60 @@
+{
+ "verdict": {
+  "D1 caption net learned its own world: mNN vs own kernel >= 0.70 (mean 0.788)": true,
+  "D2 A_cross <= O + 0.05 = 0.302 (mean 0.225, max seed 0.232)": true,
+  "D3 A_cross in [0.10, 0.20] (mean 0.225)": false
+ },
+ "rows": [
+  {
+   "A_other": 0.23200000000000004,
+   "A_real": 0.5464,
+   "own_other": 0.7779,
+   "own_real": 0.7985,
+   "other_vs_true_kernel": 0.2691,
+   "cka_other": 0.3872295916080475,
+   "loss_y": 1.3772881990671157,
+   "still_falling": false
+  },
+  {
+   "A_other": 0.23160000000000003,
+   "A_real": 0.5367999999999999,
+   "own_other": 0.782,
+   "own_real": 0.7989,
+   "other_vs_true_kernel": 0.2714,
+   "cka_other": 0.3862176835536957,
+   "loss_y": 1.3725264900922776,
+   "still_falling": false
+  },
+  {
+   "A_other": 0.22310000000000002,
+   "A_real": 0.5471999999999999,
+   "own_other": 0.8014000000000001,
+   "own_real": 0.8144000000000001,
+   "other_vs_true_kernel": 0.2636,
+   "cka_other": 0.38905325531959534,
+   "loss_y": 1.3768692523241044,
+   "still_falling": false
+  },
+  {
+   "A_other": 0.22510000000000002,
+   "A_real": 0.5438999999999999,
+   "own_other": 0.7834000000000001,
+   "own_real": 0.8097000000000001,
+   "other_vs_true_kernel": 0.2586,
+   "cka_other": 0.381719172000885,
+   "loss_y": 1.3779928278923035,
+   "still_falling": false
+  },
+  {
+   "A_other": 0.2125,
+   "A_real": 0.5599,
+   "own_other": 0.7928000000000001,
+   "own_real": 0.8064000000000001,
+   "other_vs_true_kernel": 0.2527,
+   "cka_other": 0.4069649577140808,
+   "loss_y": 1.3712166929244995,
+   "still_falling": false
+  }
+ ],
+ "O": 0.2525
+}

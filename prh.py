@@ -50,6 +50,17 @@ class World:
         self._t_pcs = torch.tensor(pcs, dtype=torch.float32)
         self._build_exact()
         self._build_grounded_tasks()
+        # Amendment 5: fixed relabelling of states for the shuffled-world control
+        self.perm = np.random.default_rng(4321).permutation(N_STATES)
+        self.perm_inv = np.argsort(self.perm)
+        self._t_perm = torch.tensor(self.perm)
+        # Amendment 6: per-fact relabelling (equally learnable different world)
+        g6 = np.random.default_rng(4322)
+        sig = [g6.permutation(8) for _ in range(4)]
+        f = self.factors(np.arange(N_STATES))
+        self.relab = self.index(*(sig[k][f[k]] for k in range(4)))
+        self.relab_inv = np.argsort(self.relab)
+        self._t_relab = torch.tensor(self.relab)
 
     def _build_grounded_tasks(self, n=128, seed=WORLD_SEED + 1):
         """Amendment 3: structured properties g_j(z), target = E[g_j(z_{t+1}) | z_t]."""

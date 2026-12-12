@@ -1,0 +1,6 @@
+[1/5 500s] ('y_w512_nce_T0o0_wd0_m4_s0_relab', '481s loss=1.377')
+[2/5 501s] ('y_w512_nce_T0o0_wd0_m4_s1_relab', '482s loss=1.373')
+[3/5 504s] ('y_w512_nce_T0o0_wd0_m4_s4_relab', '485s loss=1.371')
+[4/5 505s] ('y_w512_nce_T0o0_wd0_m4_s2_relab', '487s loss=1.377')
+[5/5 506s] ('y_w512_nce_T0o0_wd0_m4_s3_relab', '487s loss=1.378')
+done

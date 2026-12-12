@@ -202,6 +202,39 @@ def fig06():
     save(fig, "fig06_capacity.png")
 
 
+# ---------------------------------------------------------------- fig06b control
+def fig06b():
+    XC = json.load(open(HERE / "results_l1x.json")); YC = json.load(open(HERE / "results_l1y.json"))
+    m = lambda rows, k: float(np.mean([r[k] for r in rows]))
+    groups = [("same world\n(L1)", YC["rows"], "A_real", "own_real", 0.928),
+              ("relabelled world\n(equally learnable)", YC["rows"], "A_other", "own_other", YC["O"]),
+              ("shuffled world\n(hard to learn)", XC["rows"], "A_other", "own_other", XC["O"])]
+    fig, ax = plt.subplots(figsize=(8.6, 4.8))
+    w = 0.34
+    for g, (lab, rows, ka, ko, ov) in enumerate(groups):
+        for off, k, col in ((-w / 2, ko, ORANGE), (w / 2, ka, BLUE)):
+            v = m(rows, k)
+            ax.bar(g + off, v, width=w - 0.04, color=col)
+            ax.scatter([g + off] * len(rows), [r[k] for r in rows], s=10, color=TEXT2, zorder=3, lw=0)
+            if k == ka and abs(v + 0.03 - ov) < 0.06:
+                ax.text(g + off, v - 0.05, f"{v:.2f}", ha="center", fontsize=9.5, color=SURF, fontweight="bold")
+            else:
+                ax.text(g + off, v + 0.02, f"{v:.2f}", ha="center", fontsize=9.5, color=TEXT)
+        ax.plot([g + w / 2 - 0.17, g + w / 2 + 0.17], [ov, ov], color=TEXT, lw=1.6, ls=(0, (3, 2)))
+        ax.text(g + w / 2 + 0.19, ov, f"worlds\noverlap {ov:.2f}", fontsize=7.8, color=TEXT2, va="center")
+    from matplotlib.patches import Patch
+    from matplotlib.lines import Line2D
+    ax.legend(handles=[Patch(color=ORANGE, label="caption network vs its OWN world's truth (did it learn?)"),
+                       Patch(color=BLUE, label="image ↔ caption agreement"),
+                       Line2D([], [], color=TEXT, lw=1.6, ls=(0, (3, 2)), label="how much the two worlds overlap (exact)")],
+              loc="upper right", fontsize=8.3, frameon=False)
+    ax.set_xticks(range(3)); ax.set_xticklabels([g[0] for g in groups], color=TEXT)
+    ax.set_xlim(-0.5, 2.85); ax.set_ylim(0, 1.15); ax.set_ylabel("mutual k-NN alignment (k = 10)")
+    ax.grid(axis="y", color=GRID); ax.set_axisbelow(True)
+    ax.set_title("The control: same objective, same networks, different worlds (width 512)", loc="left", fontsize=11, color=TEXT)
+    save(fig, "fig06b_control_other_worlds.png")
+
+
 # ---------------------------------------------------------------- fig07 objectives
 def fig07():
     Ts = [1, 4, 16, 64]
@@ -259,7 +292,7 @@ def fig08():
 def table_png(name, title, header, rows, widths, note=None, status_col=None):
     n = len(rows)
     fig_w = 1.25 * sum(widths)
-    fig_h = 0.46 * (n + 1) + 0.6 + (0.5 if note else 0)
+    fig_h = 0.46 * (n + 1) + 0.6 + (0.75 if note else 0)
     fig = plt.figure(figsize=(fig_w, fig_h))
     ax = fig.add_axes([0, 0, 1, 1]); ax.set_axis_off()
     rh = 0.46 / fig_h
@@ -275,7 +308,7 @@ def table_png(name, title, header, rows, widths, note=None, status_col=None):
         y = top - rh * (i + 2)
         if status_col is not None:
             st = row[status_col]
-            bg = {"PASS": AQUA_BG, "FAIL": ORANGE_BG}.get(st.split()[0], SURF)
+            bg = AQUA_BG if st == "PASS" else GREY_BG if st == "INCONCL." else ORANGE_BG if st == "FAIL" else BLUE_BG
             ax.add_patch(Rectangle((xs[status_col], y + 0.1 * rh), ws[status_col] - 0.005, 0.8 * rh, color=bg, lw=0))
         ax.plot([0, 1], [y, y], color=GRID, lw=0.8)
         for jx, cell in enumerate(row):
@@ -311,9 +344,16 @@ def tables():
         return "PASS" if d[k] else "FAIL"
     L1 = R["cells"]["L1 capacity (contrastive)"]; L4 = R["cells"]["L4 caption keeps m factors (AyP is vs the lossy-caption PMI kernel)"]
     a = lambda c, k="A": f"{stats(c, k)[0]:.2f}"
+    YC = json.load(open(HERE / "results_l1y.json")); XC = json.load(open(HERE / "results_l1x.json"))
+    ym = lambda k: np.mean([r[k] for r in YC["rows"]])
+    findy = lambda pre: "PASS" if [ok for k, ok in YC["verdict"].items() if k.startswith(pre)][0] else "FAIL"
     rows = [["P1a/b", "Bigger networks agree more", f"{a(L1['16'])} → {a(L1['512'])} (width 16 → 512)", find(v, "P1b")],
             ["P1c", "…and agree more with reality (image)", f"{a(L1['16'],'AxP')} → {a(L1['512'],'AxP')}", find(v, "P1c AxP")],
             ["P1c", "…and with reality (caption)", f"{a(L1['16'],'AyP')} → {a(L1['256'],'AyP')} → {a(L1['512'],'AyP')} (flat at top)", find(v, "P1c AyP")],
+            ["D1†", "Relabelled world is learned as well", f"{ym('own_other'):.2f} vs its own world (same world: {ym('own_real'):.2f})", findy("D1")],
+            ["D2†", "…but agreement drops to what the worlds share", f"{ym('A_real'):.2f} → {ym('A_other'):.2f} (worlds overlap {YC['O']:.2f})", findy("D2")],
+            ["D3†", "…to between 0.10 and 0.20 (my numeric guess)", f"{ym('A_other'):.2f}, above the band", findy("D3")],
+            ["C1/2†", "Shuffled world (first control)", f"→ {np.mean([r['A_other'] for r in XC['rows']]):.2f}, but not learned ({np.mean([r['own_other'] for r in XC['rows']]):.2f})", "INCONCL."],
             ["P2a/b", "More random-label tasks → more agreement", f"{a(R['cells']['L2a multitask, same tasks']['1'])} → {a(R['cells']['L2a multitask, same tasks']['64'])} (1 → 64 tasks)", find(v, "P2b")],
             ["P2c", "…even with different tasks", f"{a(R['cells']['L2b multitask, disjoint tasks']['1'])} → {a(R['cells']['L2b multitask, disjoint tasks']['64'])}", find(v, "P2c")],
             ["E2a/b*", "More grounded tasks → more agreement", f"{a(RG['cells']['same']['1'])} → {a(RG['cells']['same']['64'])}", find(vg, "E2b")],
@@ -323,10 +363,10 @@ def tables():
             ["P4b", "Agreement sits on the information ceiling", "yes for 3, 2, 1 facts; no for 4 (0.54 vs 0.93)", find(v, "P4b")]]
     table_png("fig10_scorecard.png", "The scorecard: every prediction, written down before the run",
               ["ID", "Prediction", "What happened", "Verdict"], rows, [0.8, 3.6, 4.1, 0.9],
-              note="* exploratory (L2g was designed after seeing L2; P3 was flagged exploratory in advance). Overall verdict by the pre-registered rule: MIXED.",
+              note="* exploratory (L2g was designed after seeing L2; P3 was flagged exploratory in advance). † controls added after the main study (Amendments 5–6),\neach pre-registered before it ran. Overall verdict on the original predictions, by the pre-registered rule: MIXED.",
               status_col=3)
 
 
 if __name__ == "__main__":
-    for f in (fig01, fig02, fig03, fig04, fig05, fig06, fig07, fig08, tables):
+    for f in (fig01, fig02, fig03, fig04, fig05, fig06, fig06b, fig07, fig08, tables):
         f()

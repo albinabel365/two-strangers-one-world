@@ -348,3 +348,98 @@ exploratory. P2a, P2b and P2c (random-label tasks) remain FAILED.
   task direction, so the global geometry matches, but the neighbour lists
   are arbitrary. This illustrates the paper's remark (Appendix A) that CKA
   and nearest-neighbour metrics measure different things.
+
+### Amendment 5: CONTROL rung L1x, "different world, same objective" (2026-12-13, written before any L1x run)
+
+**Question, from a reader.** Isn't agreement inevitable, since both networks
+are trained with the same objective?
+
+This control keeps everything identical except the world the caption network
+learns from:
+- the objective (InfoNCE on co-occurrence);
+- the architecture and width (w = 512);
+- the vocabulary and the caption renderer;
+- the steps, seeds 0–4 and the evaluation set.
+
+**The shuffled world.** A fixed random permutation π of the 4,096 states
+(seed 4321). During training, the caption network sees trajectories of
+captions describing π(z_t) instead of z_t. Its world has exactly the same
+statistics as the real one up to relabelling: the same stationary
+distribution and the same co-occurrence structure. But a caption's words no
+longer refer to the states the image network sees.
+
+At evaluation, captions describe the true z_i, as in every other rung. The
+image encoders are reused unchanged from L1 at w = 512.
+
+**Predictions:**
+- **C1:** A_cross ≤ 0.03 (chance ≈ 0.010; untrained encoders scored 0.014).
+  For comparison, the real world at the same width gave 0.547.
+- **C2 (learnability check):** the caption network must have learned its own
+  world. Its mNN against its own world's PMI kernel,
+  K_own(i, j) = PMI(π⁻¹(z_i), π⁻¹(z_j)), must be ≥ 0.20.
+  - If C2 fails, the control is **inconclusive**: a low A_cross could then
+    simply mean the network learned nothing.
+
+**Known asymmetry.** In the real world, related states share words (for
+example, the same shape token). In the shuffled world they don't, so the
+shuffled world is harder to learn from the words. C2 exists to measure how
+much that matters.
+
+### Amendment 6: L1x result (inconclusive) and CONTROL rung L1y, "relabelled world" (2026-12-13; L1y written before any L1y run)
+
+**L1x result** (`results_l1x.md`, unedited). Both checks fail, so by the
+rule in Amendment 5 the control is **inconclusive**.
+
+| Check | Verdict | Number |
+|---|---|---|
+| C1: A_cross ≤ 0.03 | FAIL | 0.079 ± 0.004 (same width in the real world: 0.547) |
+| C2: caption network learned its own world (≥ 0.20) | FAIL | 0.102 (real-world network: 0.806) |
+
+The caption network's loss was 2.28, against 1.38 in the real world. 3 of 5
+seeds were still falling.
+
+Diagnosis, written after seeing the result: the network stayed close to its
+input geometry, i.e. word overlap. Its mNN against the *true* kernel is
+0.093, which matches raw bag-of-words in L0 (0.090). A shuffled world can't
+be learned from word overlap, so learnability is a confound here.
+
+**L1y design, an equally learnable different world.** Each fact's values are
+relabelled with its own fixed random permutation (σ_shape, σ_colour, σ_row,
+σ_column; seed 4322). The caption network trains on captions describing
+σ(z_t). To that network this is the real world with its vocabulary renamed,
+so its training problem is identical to L1's up to token-ID relabelling. But
+its words now refer to different states than the image network's pictures.
+Everything else is the same as L1 at w = 512, seeds 0–4. Evaluation captions
+describe the true z_i.
+
+**Design constant, computed before training.** O, the mNN between the true
+world's PMI kernel and the caption network's own-world kernel on the
+evaluation set, is **0.253**. It is not zero because relabelling preserves
+equality: "same shape" is still "same shape".
+
+**Predictions:**
+- **D1 (learnability):** mNN of the caption network against its own world's
+  kernel is ≥ 0.70 (L1 at w = 512: 0.806).
+- **D2 (the world, not the objective, sets agreement):** A_cross ≤ O + 0.05
+  = 0.303. In the same world at the same width it was 0.547.
+- **D3 (quantitative):** A_cross falls in [0.10, 0.20]. This is the L1
+  efficiency (0.547 / 0.928 ≈ 0.59) times O = 0.253, which gives ≈ 0.15,
+  ± 0.05.
+
+### Amendment 7: L1y results (2026-12-13, 5/5 runs; `results_l1y.md`, unedited)
+
+| Check | Verdict | Number |
+|---|---|---|
+| D1: caption network learned its own world (≥ 0.70) | PASS | 0.788 ± 0.008. Real world: 0.806. Final loss 1.375 vs 1.378 |
+| D2: A_cross ≤ O + 0.05 = 0.303 | PASS | 0.225 ± 0.007, down from 0.547 in the same world |
+| D3: A_cross in [0.10, 0.20] | FAIL | 0.225, above the band |
+
+**Reading.** Same objective, same architecture, and equal learning. When the
+caption network's world differs from the image network's, agreement falls
+from 0.547 to 0.225, just under the exact overlap of the two worlds (0.253).
+The shared world, not the shared objective, sets the agreement.
+
+The quantitative guess in D3 was too pessimistic. The networks recovered
+about 89% of the worlds' overlap, against about 59% of the same-world
+ceiling in L1. A post-hoc guess at why: the part the worlds share
+("same shape" structure) is coarse and easy to align.

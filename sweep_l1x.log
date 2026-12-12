@@ -1,0 +1,6 @@
+[1/5 203s] ('y_w512_nce_T0o0_wd0_m4_s2_perm', '190s loss=2.275')
+[2/5 207s] ('y_w512_nce_T0o0_wd0_m4_s4_perm', '192s loss=2.301')
+[3/5 209s] ('y_w512_nce_T0o0_wd0_m4_s1_perm', '197s loss=2.271')
+[4/5 209s] ('y_w512_nce_T0o0_wd0_m4_s3_perm', '196s loss=2.263')
+[5/5 211s] ('y_w512_nce_T0o0_wd0_m4_s0_perm', '199s loss=2.269')
+done
